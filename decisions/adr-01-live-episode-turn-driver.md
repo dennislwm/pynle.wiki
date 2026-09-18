@@ -1,8 +1,8 @@
 ---
-status: Rejected
+status: Approved
 date: 2026-09-18
 deciders: loop-governing agent
-notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay) and closing the named-pipe/input-space gaps on 2026-09-18; restored Option 2 as a real considered option and fixed two citation-accuracy findings from the prior GATE A reject; re-running GATE A"
+notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay), closing the named-pipe/input-space/observation gaps, and restoring Option 2 as a real considered option on 2026-09-18; GATE A passed, Approved"
 ---
 
 # User wants Claude to drive a live NetHack episode turn by turn, in-process, without losing or corrupting the run if a single call crashes or sends a bad action
@@ -195,27 +195,12 @@ custom `actions=` list is unverified.
 `allow_all_modes=True` stops NLE from auto-answering a prompt, but Claude
 still needs to see that one is open. That signal is not in the default
 `observation_keys` tuple. The daemon must also add `"misc"` to
-`observation_keys` -- a 3-int field already carrying exactly the flag
-`allow_all_modes=True` needs exposed: `misc[0]`/`misc[1]`/`misc[2]` map to
+`observation_keys` -- `NLE_MISC_SIZE` is 3 (`include/nletypes.h:13`), and
+the daemon takes the whole field rather than singling out individual
+values: `misc[0]`/`misc[1]`/`misc[2]` map to
 `in_yn_function`/`in_getlin`/`xwaitingforspace` (`win/rl/winrl.cc:290-292`).
-The larger `internal` field (`winrl.cc:278-286`) carries the same three
-flags at different offsets (`internal[1]`/`[2]`/`[3]`), plus `uhunger` and
-`urexp`/score. These are NOT duplicates of `blstats`: `internal[7]` is the
-raw `u.uhunger` point counter (`include/you.h:298`), while
-`blstats[NLE_BL_HUNGER]` is filled from the coarser, distinct `u.uhs`
-hunger-state field (`winrl.cc:557`, `include/you.h:299`) -- a derived
-category, not the same value. `internal[8]` is the raw `u.urexp`
-(`winrl.cc:286-287`, whose own comment warns "careful! check botl_score()
-and end.c"), while `blstats[NLE_BL_SCORE]` is filled from `botl_score()`
-(`winrl.cc:544`), a derived value (gold plus `u.urexp` plus a
-deepest-level bonus, per `src/botl.c:368-381`) -- not equal to raw
-`u.urexp` alone. `internal` also carries two legacy slots hardcoded to
-`0` (`winrl.cc:283-284`, "used to be core/disp seed"), plus
-`deepest_lev_reached` and `stairs_down` (`winrl.cc:278,282`), which this
-record does not evaluate for redundancy with anything else and makes no
-claim about either way. `misc` is
-enough for the prompt-visibility signal this option needs; `internal` is
-not evaluated for any purpose beyond that.
+This record does not evaluate the separate, larger `internal` field
+against anything else; `misc` alone is what this option needs.
 
 * Good, because it survives the dominant failure mode (caller disconnect)
   with zero new machinery -- no log, no replay, no seed-determinism
@@ -275,6 +260,14 @@ failure mode -- caller disconnect -- that turned out to need none.
   a remapping shim.
 
 ## Gate A Findings
+
+### 2026-09-18 -- Pass (misc/internal claim simplified; Approved)
+
+The false "already duplicated in `blstats`" claim from the prior Reject is gone, replaced with a shorter, verified statement: `NLE_MISC_SIZE` is 3 (`include/nletypes.h:13`, confirmed exact), the daemon takes the whole `misc` field rather than singling out individual values, and `misc[0]`/`misc[1]`/`misc[2]` map to `in_yn_function`/`in_getlin`/`xwaitingforspace` (`win/rl/winrl.cc:290-292`, confirmed exact). No claim is made about `internal`'s relationship to anything else -- an explicit non-claim, not an assertion needing verification. Regression check: only the frontmatter status and this one paragraph changed since the last-committed Reject; everything else is byte-identical to the prior Pass content.
+
+Two non-blocking findings carried forward unchanged across three GATE A rounds now: Option 1 and Option 3 remain not genuinely distinct mechanisms (the record clears the >=2-genuine-options floor only because Option 2 is present and different); this wiki's ADR practice still has no Definition-of-Done Criteria #5 (Realization and Review Plan) language anywhere, a general format gap, not unique to this record. One cosmetic note: the frontmatter `notes:` line was stale relative to this specific fix -- updated in this revision.
+
+Rubric coverage: complete
 
 ### 2026-09-18 -- Reject (post-Pass addendum: misc/internal duplication claim unverified)
 
