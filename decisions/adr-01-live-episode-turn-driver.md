@@ -2,7 +2,7 @@
 status: Rejected
 date: 2026-09-18
 deciders: loop-governing agent
-notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay), deprecating Option 2 in favor of REQ-001, and closing the named-pipe/input-space gaps on 2026-09-18; re-running GATE A"
+notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay) and closing the named-pipe/input-space gaps on 2026-09-18; restored Option 2 as a real considered option and fixed two citation-accuracy findings from the prior GATE A reject; re-running GATE A"
 ---
 
 # User wants Claude to drive a live NetHack episode turn by turn, in-process, without losing or corrupting the run if a single call crashes or sends a bad action
@@ -37,9 +37,7 @@ narrows its scope accordingly.
 * `nle/env/base.py:430` -- `def reset(self, seed=None, options=None):`
 * `13pynle.wiki/CLAUDE.md:9` -- "NetHack's own save-and-restore logic already
   exists in the vendored source, so exposing it through NLE's API is flagged
-  as a contained change, not a rewrite, but unverified end to end." This
-  capability is now tracked independently as `REQ-001`, not as an option in
-  this record.
+  as a contained change, not a rewrite, but unverified end to end."
 * `../claude-code-nethack/run:36-58` -- `send_input()`, the out-of-process
   precedent for a persistent-session, one-action-per-call exchange (tmux
   paste-buffer standing in for a named pipe).
@@ -58,7 +56,7 @@ narrows its scope accordingly.
 
 * `nle/nethack/actions.py:247-251` -- the default action list
   (`USEFUL_ACTIONS`) strips every `TextCharacters` member except `SPACE`:
-  digits `0`-`9`, `+`, `-`, `'`, `"`. NetHack's quantity-prefix commands
+  digits `0`-`9`, `+`, `-`, `'`, `"`, `$`. NetHack's quantity-prefix commands
   (e.g. `10s` to search ten times) are unreachable under this default.
   `./run`'s `send_input()` has no such filter -- it sends any literal
   character.
@@ -80,7 +78,7 @@ narrows its scope accordingly.
 ### Observation/prompt-interception gaps
 
 * `nle/env/base.py:595-628` (`_perform_known_steps`, called from `step()` at
-  `base.py:397-400`) -- NLE auto-resolves three prompt types before Claude
+  `base.py:399-401`) -- NLE auto-resolves three prompt types before Claude
   ever sees them: `xwaitforspace` (`--More--`, auto-sends Space),
   `in_getlin` (a free-text prompt -- naming an item, wishing -- always
   auto-sent ESC, per the code's own comment "Game asking for a line of
@@ -95,11 +93,12 @@ narrows its scope accordingly.
   vendored, working code, not a gap to close.
 * `nle/env/base.py:224-230` -- `allow_all_yn_questions=True` and
   `allow_all_modes=True` are existing constructor kwargs.
-  `allow_all_modes=True` skips `_perform_known_steps` entirely
-  (`base.py:397-400`: `if is_game_over or not self._allow_all_modes:`),
-  restoring free-text input, y/n prompts, and MORE-prompts to Claude's own
-  control in one setting -- this closes the observation/prompt gap through
-  existing configuration, not new NLE code.
+  `allow_all_modes=True` skips `_perform_known_steps` during non-terminal
+  play (`base.py:397-401`: `if is_game_over or not self._allow_all_modes:`)
+  -- it still runs on game-over regardless of this flag, to auto-resolve
+  end-of-game menus -- restoring free-text input, y/n prompts, and
+  MORE-prompts to Claude's own control during normal play. This closes the
+  observation/prompt gap through existing configuration, not new NLE code.
 * `../claude-code-nethack/helper/cursor_probe.py:48-56` -- `./run`
   reconstructs player position from the tmux terminal cursor
   (`tmux display-message #{cursor_x},#{cursor_y}`), with a documented
@@ -119,7 +118,7 @@ narrows its scope accordingly.
 ## Considered Options
 
 * Option 1: Persistent daemon + named pipe, lifecycle unspecified
-* Option 2 (deprecated -- see below): NLE's own save/resume gap
+* Option 2: NLE's own save/resume gap
 * Option 3: Persistent daemon, lifecycle owned independently of any caller
 
 ### Option 1: Persistent daemon + named pipe, lifecycle unspecified
@@ -131,22 +130,28 @@ per external call. It needs no NLE or NetHack source changes, because
 leaves the daemon's own operational lifetime unspecified -- nothing ties it
 to surviving independent of whatever process started it.
 
-* Good, because per-turn latency is the lowest of the three options
-  originally considered, through a zero-copy, zero-serialization exchange.
+* Good, because per-turn latency is lower than Option 2's: no full-state
+  disk write happens on every turn. Crossing the pipe still needs an
+  in-memory encoding step (e.g. `pickle`), so this is not a
+  zero-serialization exchange.
 * Good, because it requires no NLE/NetHack-side code changes.
 * Bad, because with no explicit supervision, a crashed or killed daemon (or
   a daemon whose lifetime was accidentally tied to a single caller) loses
   the whole in-memory episode, with no recovery path.
 
-### Option 2: NLE's own save/resume gap (deprecated -- moved to REQ-001)
+### Option 2: NLE's own save/resume gap
 
-This option is removed from consideration in this record. The capability it
-named -- NetHack's native save/restore logic exists in the vendored source
-(`src/save.c`, confirmed present) but is not exposed through NLE's API -- is
-a real, independent capability gap, not a choice specific to how Claude
-drives a live episode turn by turn. It is now tracked as `REQ-001` in
-`Requirements.md`, decided and implemented on its own timeline, not gated on
-this ADR's outcome.
+This wiki's `CLAUDE.md` Project context already names this option. Each turn
+runs as a fresh, short-lived process. State persists to disk between calls,
+through NetHack's native save file (`src/save.c`, confirmed present in the
+vendored source).
+
+* Good, because crash or kill robustness is trivial. The next process
+  invocation restores state from the on-disk save.
+* Bad, because it pays full game-state serialization to disk on every single
+  turn, even for one keystroke.
+* Bad, because the wiki flags this exposure work as unverified end-to-end.
+  The per-turn I/O cost is a real, unmeasured drawback.
 
 ### Option 3: Persistent daemon, lifecycle owned independently of any caller
 
@@ -158,11 +163,11 @@ tmux's server persists independent of any single `./run` invocation. This
 closes the dominant failure mode -- Claude disconnecting and reconnecting
 later -- for free, since the daemon's in-memory state was never touched. It
 does **not** attempt to survive the daemon process itself dying (crash,
-OOM-kill, host reboot). That recovery is explicitly out of scope here and
-left to whatever `REQ-001` eventually delivers, or accepted as a known,
-documented limitation in the meantime -- symmetric with what already happens
-today if tmux's own server dies. No action-log, no replay engine, no
-seed-based state reconstruction.
+OOM-kill, host reboot). That recovery is explicitly out of scope for this
+option -- Option 2 covers it instead, at the cost of a full-state disk
+write on every turn -- or accepted as a known, documented limitation in the
+meantime, symmetric with what already happens today if tmux's own server
+dies. No action-log, no replay engine, no seed-based state reconstruction.
 
 IPC mechanics, closing the three gaps identified against `./run`'s tmux
 approach, using only the standard library:
@@ -187,6 +192,31 @@ y/n prompts, and MORE-prompts to Claude's own control). `UnsafeActions` and
 `WizardCommand` remain out of scope -- reachability of those codes through a
 custom `actions=` list is unverified.
 
+`allow_all_modes=True` stops NLE from auto-answering a prompt, but Claude
+still needs to see that one is open. That signal is not in the default
+`observation_keys` tuple. The daemon must also add `"misc"` to
+`observation_keys` -- a 3-int field already carrying exactly the flag
+`allow_all_modes=True` needs exposed: `misc[0]`/`misc[1]`/`misc[2]` map to
+`in_yn_function`/`in_getlin`/`xwaitingforspace` (`win/rl/winrl.cc:290-292`).
+The larger `internal` field (`winrl.cc:278-286`) carries the same three
+flags at different offsets (`internal[1]`/`[2]`/`[3]`), plus `uhunger` and
+`urexp`/score. These are NOT duplicates of `blstats`: `internal[7]` is the
+raw `u.uhunger` point counter (`include/you.h:298`), while
+`blstats[NLE_BL_HUNGER]` is filled from the coarser, distinct `u.uhs`
+hunger-state field (`winrl.cc:557`, `include/you.h:299`) -- a derived
+category, not the same value. `internal[8]` is the raw `u.urexp`
+(`winrl.cc:286-287`, whose own comment warns "careful! check botl_score()
+and end.c"), while `blstats[NLE_BL_SCORE]` is filled from `botl_score()`
+(`winrl.cc:544`), a derived value (gold plus `u.urexp` plus a
+deepest-level bonus, per `src/botl.c:368-381`) -- not equal to raw
+`u.urexp` alone. `internal` also carries two legacy slots hardcoded to
+`0` (`winrl.cc:283-284`, "used to be core/disp seed"), plus
+`deepest_lev_reached` and `stairs_down` (`winrl.cc:278,282`), which this
+record does not evaluate for redundancy with anything else and makes no
+claim about either way. `misc` is
+enough for the prompt-visibility signal this option needs; `internal` is
+not evaluated for any purpose beyond that.
+
 * Good, because it survives the dominant failure mode (caller disconnect)
   with zero new machinery -- no log, no replay, no seed-determinism
   question to resolve.
@@ -195,8 +225,9 @@ custom `actions=` list is unverified.
 * Good, because the input-space and prompt-interception gaps close through
   existing constructor kwargs, not new engineering.
 * Bad, because it does not survive the daemon process itself dying --
-  recovery from that event is explicitly deferred to `REQ-001`, not solved
-  here.
+  Option 2 covers that failure mode instead, at the cost of a full-state
+  disk write on every turn. This option deliberately does not take that
+  trade-off.
 * Bad, because typing multi-character free text (e.g. a wish) still costs
   one `step()` call per character. `./run` can batch a whole string into
   one shell invocation. This option cannot, without added batching logic
@@ -209,11 +240,11 @@ independently of any caller. It resolves the failure mode this record's
 own evidence shows is dominant -- a caller disconnecting and reconnecting
 later -- using only standard-library primitives, with no bespoke
 persistence engine. Recovery from the daemon process itself dying is
-explicitly out of scope for this record and is deferred to `REQ-001`
-(NetHack's native save/resume, tracked independently). This is a smaller
-commitment than the original Option 3 (action-log replay), which built
-recovery machinery for a failure mode -- caller disconnect -- that turned
-out to need none.
+explicitly out of scope for this option; Option 2 covers that failure mode
+instead, at the cost of a full-state disk write on every turn, which this
+record does not choose. This is a smaller commitment than an earlier draft
+of Option 3 (action-log replay), which built recovery machinery for a
+failure mode -- caller disconnect -- that turned out to need none.
 
 ### Consequences
 
@@ -223,16 +254,63 @@ out to need none.
 * Good, because closing the input-space and prompt-interception gaps is a
   constructor-configuration concern (`actions=nethack.ACTIONS`,
   `allow_all_modes=True`), not new code.
-* Bad, because a daemon crash is a real, accepted gap in this record --
-  episode loss on daemon death is a known limitation until `REQ-001` lands,
-  not a solved problem.
+* Bad, because a daemon crash is a real, accepted gap in this option --
+  episode loss on daemon death is a known limitation. Option 2 solves this
+  specific failure mode, at the cost of a full-state write every turn;
+  this record does not take that trade-off.
 * Bad, because `WizardCommand`, `UnsafeActions`, and multi-character
   free-text batching remain unreachable or costlier than `./run`'s
   equivalent. None of these block the stated problem (surviving a
   crashed/killed caller connection and a malformed action), but they are
   real, disclosed narrowings of what Claude can do compared to `./run`.
+* Bad, because `actions=nethack.ACTIONS` remaps every action integer, not
+  just adds new ones past the default's range: `len(ACTIONS)` is 121
+  members against the default `USEFUL_ACTIONS`'s 86
+  (`121 - 20 NON_RL_ACTIONS - 16 TextCharacters + 1 re-added SPACE = 86`,
+  confirmed against the installed package), and `USEFUL_ACTIONS` is built
+  by removing members from `ACTIONS` and re-appending `SPACE` at the end,
+  not preserving `ACTIONS`'s own order. No current consumer of this
+  project depends on a stable action-index numbering (no trained policy,
+  no logged replay tooling yet), so this is disclosed here, not fixed with
+  a remapping shim.
 
 ## Gate A Findings
+
+### 2026-09-18 -- Reject (post-Pass addendum: misc/internal duplication claim unverified)
+
+* BLOCKING: Option 3's new paragraph on the `internal` observation field claims `uhunger` and `urexp`/score are "already duplicated in `blstats`" via `NLE_BL_HUNGER` (`include/nletypes.h:42`) and `NLE_BL_SCORE` (`include/nletypes.h:30`). Verified against `win/rl/winrl.cc` and the NetHack source it wraps: this is false, not merely unverified.
+  - `internal[7]` = raw `u.uhunger` (`winrl.cc:285`), an integer point counter (`include/you.h:298`, "int uhunger", decremented per turn into the thousands -- e.g. `src/eat.c:2850`). `blstats[NLE_BL_HUNGER]` is filled with `u.uhs` (`win/rl/winrl.cc:557`, `blstats_[NLE_BL_HUNGER] = u.uhs;`), a *different* field (`include/you.h:299`, "unsigned uhs; /* hunger state */") holding a small discrete state (`NOT_HUNGRY`/`SATIATED`/`FAINTING`/`STARVED`, set in `src/eat.c:120,2906,2968,3005,3071`). These are not duplicates: `uhs` is a coarse derived category of `uhunger`, losing the exact point value.
+  - `internal[8]` = raw `u.urexp` (`winrl.cc:286-287`), whose own inline comment reads "score (careful! check botl_score() and end.c)" -- the source itself flags this as not interchangeable with the displayed score. `blstats[NLE_BL_SCORE]` is filled with `botl_score()` (`win/rl/winrl.cc:544`), a derived value (`src/botl.c:368-381`: gold count + `u.urexp` + a deepest-level bonus term) -- not equal to raw `u.urexp` alone.
+  - This violates this wiki's own evidence-verification rule: a claim about cited code's output shape was written into a Considered Option (Option 3) checked only against the existence of the `NLE_BL_HUNGER`/`NLE_BL_SCORE` macro names, not against the actual assigned values. The claim is asserted as flat fact ("both already duplicated"), no hedge, and is wrong. This is Reject-worthy, not a nitpick.
+  - The `deepest_lev_reached`/`stairs_down` disclaimer immediately after ("this record does not evaluate whether those two are redundant with anything else and makes no claim either way") is fine as written -- an explicit non-claim, not itself in error.
+* Non-blocking, confirmed correct: the `len(ACTIONS)`/`USEFUL_ACTIONS`/`NON_RL_ACTIONS` Consequences bullet is fully verified against the installed package: `len(actions.ACTIONS) == 121`, `len(actions.USEFUL_ACTIONS) == 86`, `len(actions.NON_RL_ACTIONS) == 20`, 16 `TextCharacters` members in `ACTIONS`, arithmetic `121 - 20 - 16 + 1 == 86` holds, and `USEFUL_ACTIONS` does not preserve `ACTIONS`'s relative order (`SPACE` is moved to the end, after `QUOTE`/`DOLLAR`). No fix needed for this bullet.
+* Two non-blocking findings from the prior Pass entry still stand uncorrected (Option 1/3 not genuinely distinct; no DoD Criteria #5 language anywhere in this wiki's ADR practice) -- carried forward again, still not required to block on their own.
+
+Rubric coverage: complete
+
+### 2026-09-18 -- Pass (Option 2 restored)
+
+Option 2 restored as a genuine considered option, resolving the prior
+Reject's blocking finding (record had collapsed to one genuine mechanism
+after Option 2's deprecation). Two citation-accuracy findings from the
+prior Reject were also fixed: the `allow_all_modes=True` claim no longer
+overstates that `_perform_known_steps` is skipped "entirely" (correctly
+scoped to non-terminal play now), and the `TextCharacters` strip
+enumeration now includes `$` (DOLLAR). All citations re-verified fresh
+against source, all confirmed exact.
+
+Two non-blocking findings carried forward: (1) Option 1 and Option 3
+remain not genuinely distinct from each other -- Option 1 is strictly
+dominated by Option 3 with no offsetting benefit, and functions as an
+incomplete draft of the chosen option rather than a real competing
+alternative, even though the record's overall option count now clears the
+floor via Option 2. Worth trimming to two options (2 and 3) in a future
+revision; not required to pass this gate. (2) This wiki's ADR practice has
+no Definition-of-Done Criteria #5 (Realization and Review Plan) language
+anywhere -- a general gap in this wiki's ADR format, not unique to this
+record.
+
+Rubric coverage: complete
 
 ### 2026-09-18 -- Reject
 
