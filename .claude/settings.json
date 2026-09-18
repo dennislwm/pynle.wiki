@@ -1,0 +1,76 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/dennislwm/fx-git-pull/13pynle/**)",
+      "Read(//Users/dennislwm/fx-git-pull/13pynle/.venv/**)",
+      "Read(//Users/dennislwm/fx-git-pull/claude-code-nethack/**)",
+      "Read(//Users/dennislwm/fx-git-pull/20playradar.wiki/**)",
+      "Edit(**)",
+      "Edit(.claude/loop-state.json)",
+      "Edit(.claude/loop-inbox.md)",
+      "Edit(.claude/agents/**)",
+      "Edit(//Users/dennislwm/fx-git-pull/13pynle/**)",
+      "Bash(make -C /Users/dennislwm/fx-git-pull/13pynle test)",
+      "Bash(make -C /Users/dennislwm/fx-git-pull/13pynle build)",
+      "Bash(make -C /Users/dennislwm/fx-git-pull/13pynle check-pins)",
+      "Bash(make -C /Users/dennislwm/fx-git-pull/13pynle status)",
+      "Bash(git status *)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git rm *)",
+      "Bash(git checkout *)",
+      "Bash(git branch *)",
+      "Bash(git rev-parse *)",
+      "Bash(git merge-base *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki status *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki log *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki diff *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki add *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki commit *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki rm *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle.wiki checkout *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle status *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle log *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle diff *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle add *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle commit *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle rm *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle checkout *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle branch *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle rev-parse *)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle merge-base *)",
+      "Bash(ls *)",
+      "Bash(grep *)",
+      "Bash(find *)",
+      "Bash(wc *)",
+      "Bash(gh api *)",
+      "Bash(gh search *)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:pypi.org)",
+      "WebFetch(domain:gymnasium.farama.org)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle push*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | grep -qE '(^|/)(loop\\.md|agents/.*\\.md|CLAUDE\\.md)$' && echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"This edit touched a loop-governing .md file (loop.md/agents/*.md/CLAUDE.md) -- if ponytail review and the wire-back check are not yet done for this change, do them now.\"}}' 2>/dev/null; true"
+          },
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in *loop.md|*agents/*.md|*CLAUDE.md) exit 0;; *.md) echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"This edit touched a non-loop-governing .md file -- if not yet done: run ponytail, then tighten prose within existing sections only (cut fluff, no preamble), then run simple-english if installed -- do not reorder, remove, or add sections.\"}}';; esac"
+          }
+        ]
+      }
+    ]
+  }
+}
