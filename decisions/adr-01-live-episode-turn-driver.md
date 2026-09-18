@@ -1,8 +1,8 @@
 ---
-status: Approved
+status: Accepted
 date: 2026-09-18
 deciders: loop-governing agent
-notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay), closing the named-pipe/input-space/observation gaps, and restoring Option 2 as a real considered option on 2026-09-18; GATE A passed, Approved"
+notes: "loop: take -- human directed narrowing Option 3 to lifecycle ownership (no replay), closing the named-pipe/input-space/observation gaps, and restoring Option 2 as a real considered option on 2026-09-18; GATE A passed, Approved; implemented and GATE C passed 2026-09-18, Accepted -- see loop-work@fff419353"
 ---
 
 # User wants Claude to drive a live NetHack episode turn by turn, in-process, without losing or corrupting the run if a single call crashes or sends a bad action
@@ -258,6 +258,44 @@ failure mode -- caller disconnect -- that turned out to need none.
   project depends on a stable action-index numbering (no trained policy,
   no logged replay tooling yet), so this is disclosed here, not fixed with
   a remapping shim.
+
+## Gate C Findings
+
+### 2026-09-18 -- Pass (Accepted)
+
+Second round, after a prior Reject (below) on the same diff. The prior
+BLOCKING finding -- an out-of-range action crashed the daemon and hung the
+caller forever -- is resolved: `_run()`'s dispatch now validates the action
+and wraps step/reset in try/except, returning a structured error response
+instead of dying; `call()` gained a `timeout=30` and raises on a
+daemon-reported error. Independently reproduced: `action=999999` now raises
+`RuntimeError` in the caller with the daemon staying alive, confirmed both
+via a fresh out-of-pytest repro and the new `test_malformed_action_survives`
+test. `make test` (237 passed, 7 skipped), `make check-pins`, idempotency
+(`test_start_twice_raises`), and README documentation all pass.
+
+Non-blocking: the broad `except Exception` in `_run()`'s dispatch also
+swallows non-malformed-action failures (e.g. an internal engine error on a
+valid action) without a `ponytail:`-style ceiling comment marking that as a
+deliberate scope choice -- worth a comment in a future revision, not
+required to pass.
+
+Coverage: complete. Duplication: none found. Simplicity: N/A. Rubric
+coverage: complete.
+
+### 2026-09-18 -- Reject (daemon dies and caller hangs on a malformed action)
+
+* BLOCKING: sending an out-of-range action (e.g. `action=999999`) crashed
+  the daemon process inside an unguarded `env.step()` call in `_run()`'s
+  loop, and `call()` had no timeout on its FIFO read -- the caller hung
+  forever with total episode loss and no error signal. Directly contradicts
+  this record's own Context ("must survive ... a malformed action") and
+  Consequences ("None of these block the stated problem (surviving a
+  crashed/killed caller connection and a malformed action)"). Reproduced
+  directly, not inferred from reading the code. No test exercised an
+  invalid action.
+
+Rubric coverage: complete
 
 ## Gate A Findings
 
