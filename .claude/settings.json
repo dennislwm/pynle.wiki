@@ -52,7 +52,6 @@
       "WebFetch(domain:gymnasium.farama.org)"
     ],
     "deny": [
-      "Bash(git push*)",
       "Bash(git -C /Users/dennislwm/fx-git-pull/13pynle push*)"
     ]
   },
