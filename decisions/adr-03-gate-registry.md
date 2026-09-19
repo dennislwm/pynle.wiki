@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Accepted
 date: 2026-09-19
 deciders: loop-governing agent
 notes: "loop: research brief from loop-inbox 2026-09-19 (operator: the reference is a starting point, not a limit; three decisions: where mechanical gates live, where the table lives, how invariants are extracted after each game)"

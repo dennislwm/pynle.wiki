@@ -6,4 +6,4 @@ Index of Architectural Decision Records (ADRs). Full records live in `decisions/
 |---|---|---|
 | [adr-01](decisions/adr-01-live-episode-turn-driver.md) | User wants Claude to drive a live NetHack episode turn by turn, in-process, without losing or corrupting the run if a single call crashes or sends a bad action | Accepted |
 | [adr-02](decisions/adr-02-per-game-jsonl-record.md) | User (the analyst, and the player through notes) wants each claude-play game recorded in one jsonl file per game that survives save/resume and can be mined with jq | Accepted |
-| [adr-03](decisions/adr-03-gate-registry.md) | User (the player, Claude) wants what each game teaches turned into gate rows, with the ones code can detect enforced by the driver, so a mistake made once is not made again | Approved |
+| [adr-03](decisions/adr-03-gate-registry.md) | User (the player, Claude) wants what each game teaches turned into gate rows, with the ones code can detect enforced by the driver, so a mistake made once is not made again | Accepted |
