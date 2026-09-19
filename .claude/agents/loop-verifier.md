@@ -70,11 +70,15 @@ Grade the candidate ADR against:
    "speculative" (rung 1 Anti-Practice) means UNEVIDENCED -- not "the
    operator hasn't personally felt this pain". This project has two users,
    the player (Claude, claude-play) and the analyst (the human, studying
-   NetHack play data), and no play history yet; demand evidence comes from
+   NetHack play data), and a play run exists; demand evidence comes from
    the reference sibling's recorded lessons (`CLAUDE.md`, `SKILL.md`
    "Confirmed this session" clauses; it keeps no ADRs), reframed and
    stripped of its out-of-process-specific mechanics or from the playradar radar. Cited
-   demand evidence of this shape SATISFIES rung 1.
+   demand evidence of this shape SATISFIES rung 1. So does a citation into
+   the player's own game records in
+   `/Users/dennislwm/fx-git-pull/13pynle/game_state/*.jsonl` (local,
+   untracked), given as `path:line` plus a game identifier and read at
+   grading time.
 
 No `Implementation.md` Invariants section exists yet in this wiki -- do not
 state an Invariants line; that requirement activates only once

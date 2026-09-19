@@ -58,7 +58,9 @@ candidate that serves neither is speculative (rung 1): drop it. Before
 proposing an analyst-facing mechanism, check
 `/Users/dennislwm/fx-git-pull/13pynle` for existing recording/dataset
 tooling first (`DATASET.md`, `nle/scripts/ttyrec.py`; confirmed present, not
-what they do).
+what they do). Also read the player's own game records in
+`/Users/dennislwm/fx-git-pull/13pynle/game_state/*.jsonl` first (local,
+untracked) with Read or Grep, no `jq`.
 
 Before proposing, check
 `/Users/dennislwm/fx-git-pull/13pynle.wiki/decisions/` for any `Rejected`
