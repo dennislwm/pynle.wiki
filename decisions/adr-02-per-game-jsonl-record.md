@@ -199,6 +199,10 @@ flushed.
   instead of appending); and a save that was not consumed is treated as fresh.
 * Bad, because `game_state/` is untracked (`13pynle/.gitignore:219`), so the
   records are not in git history.
+* Bad, because the `death` event carries `end_status` (`DEATH` or `ABORTED`,
+  `nle/env/base.py:168-170`) and no `cause`: the final observation of an ended
+  game is the score screen, whose `t` and `dlvl` read 0, so the analyst reads
+  the cause from the event's `screen`. (Recorded after REQ-007's GATE C.)
 
 ### Open points for GATE B
 
