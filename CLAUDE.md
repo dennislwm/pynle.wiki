@@ -8,6 +8,8 @@ Project-level rules for all agents working in this wiki.
 
 pynle is a personal fork of [NetHack-LE/nle](https://github.com/NetHack-LE/nle) (`dennislwm/pynle`), the in-process, Gymnasium-based research harness for NetHack. What gets built on top of the fork is intentionally unscoped for now -- it will be decided by the loop-governing agent, using `../claude-code-nethack` (a separate, tmux-based, out-of-process fork of `yamaton/claude-code-nethack`) as a reference point for which agent-facing features are architecture-agnostic (in-process vs. out-of-process) versus specific to one approach. One concrete candidate the loop-governing agent may pick up: NLE's save/resume gap -- NetHack's own save-and-restore logic already exists in the vendored source, so exposing it through NLE's API is flagged as a contained change, not a rewrite, but unverified end to end.
 
+pynle has two roles. The player is Claude (claude-play), the only one who plays NetHack. The human is a data analyst: NetHack produces a lot of data (observations, trajectories, turn logs) and the analyst studies it. GATE B and `land loop` remain human actions. "User wants X" in an ADR title names one of these roles or both.
+
 Background: [NetHack Learning Environment (NLE)](https://github.com/dennislwm/playradar/wiki/NetHackLearningEnvironment) covers the harness's architecture, its in-process design, and why it sits at Assess on the radar.
 
 Reference sibling (comparison only, not depended on): [`../claude-code-nethack`](https://github.com/dennislwm/claude-code-nethack) -- an out-of-process, tmux-screen-scraping approach to the same problem (playing NetHack), useful for identifying which agent-facing features are in/out-of-process agnostic.

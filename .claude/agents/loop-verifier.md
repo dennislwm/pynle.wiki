@@ -59,16 +59,21 @@ Grade the candidate ADR against:
    written into Decision Drivers, Considered Options, or Consequences --
    never asserted from a name, summary, or prior familiarity. Check every
    such claim in the candidate; an unverified one is a Reject-worthy
-   finding, not a nitpick.
+   finding, not a nitpick. For a skill/agent `.md` mechanism, the
+   frontmatter shape is checked against an existing file (this wiki's
+   `.claude/agents/` or a sibling's), never asserted.
 5. **This wiki's own title-framing rule**: the title is framed from the
-   user's perspective ("User wants X"), not the implementation.
+   user's perspective ("User wants X"), not the implementation; the user is
+   the player, the analyst, or both, named in Context.
 6. **Evidence provenance**: for a candidate sourced from `../claude-code-nethack`
    (this project's discover source) or the `../20playradar.wiki` fallback,
    "speculative" (rung 1 Anti-Practice) means UNEVIDENCED -- not "the
-   operator hasn't personally felt this pain". This project has no users
-   yet; demand evidence comes from the reference sibling's own
-   accepted/rejected decisions (reframed and stripped of its
-   out-of-process-specific mechanics) or from the playradar radar. Cited
+   operator hasn't personally felt this pain". This project has two users,
+   the player (Claude, claude-play) and the analyst (the human, studying
+   NetHack play data), and no play history yet; demand evidence comes from
+   the reference sibling's recorded lessons (`CLAUDE.md`, `SKILL.md`
+   "Confirmed this session" clauses; it keeps no ADRs), reframed and
+   stripped of its out-of-process-specific mechanics or from the playradar radar. Cited
    demand evidence of this shape SATISFIES rung 1.
 
 No `Implementation.md` Invariants section exists yet in this wiki -- do not
@@ -132,6 +137,10 @@ Grade the diff against:
    manual/usage step, `README.md` in
    `/Users/dennislwm/fx-git-pull/13pynle` must document it. Missing this is
    BLOCKING, same severity as missing idempotency.
+7. **Skill/agent file**: a diff adding one must carry frontmatter matching
+   an existing sibling file (`name` equal to the filename, one-line
+   `description`). A malformed header makes it fail to load silently and no
+   test catches it. BLOCKING.
 
 No Invariants check yet (see GATE-A mode note) -- omit.
 

@@ -158,7 +158,8 @@ exactly what ponytail's rung 1 discards.
 This project has no UI surface (a Gymnasium RL environment plus CLI/Python
 library) -- the mocks-for-UI-bearing-options step does not apply; skip it.
 
-Frame the title from the user's perspective ("User wants X"), per this
+Frame the title from the user's perspective ("User wants X"; player,
+analyst, or both), per this
 wiki's own ADR-format rule -- not the implementation.
 
 ### 3. GATE A (automated, ponytail) -- dispatch `loop-verifier` in GATE-A mode
@@ -337,3 +338,8 @@ actions via `land loop`. Also escalate: production writes (none exist in
 this project, but any external service credential use qualifies), secret
 reads, and external network calls beyond the allow-listed `WebFetch`
 domains.
+
+A non-code candidate (skill/agent `.md`) lands only in
+`/Users/dennislwm/fx-git-pull/13pynle` on `loop-work`, via an Approved REQ.
+Never create or edit `loop.md`, `agents/*.md`, `settings.json` or
+`CLAUDE.md` in this wiki: they govern the loop itself and stay human-edited.

@@ -35,9 +35,11 @@ solving the same problem (playing NetHack with an agent) via a different
 architecture than pynle's in-process Gymnasium harness. Named explicitly in
 this wiki's `CLAUDE.md` as the reference point for which agent-facing
 features are architecture-agnostic versus specific to the out-of-process
-approach. Read its `ADR.md`, `Home.md`, `Hypowork.md`, and its `docs/`,
-`helper/`, `game_state/` code to find a feature, workaround, or accepted/
-rejected decision it made -- then REFRAME it for pynle: what problem would
+approach. Read its `CLAUDE.md`,
+`.claude/skills/nethack-navigation/SKILL.md` (it keeps no ADRs: lessons are
+"Confirmed this session" clauses and a death review),
+`docs/frontier-detection-algorithms.md`, and `run`/`helper/` code to find a
+feature, workaround, or lesson it recorded -- then REFRAME it for pynle: what problem would
 it solve HERE, stripped of tmux/screen-scraping-specific mechanics? A
 feature that only exists because it's out-of-process (e.g. screen-scrape
 parsing) has no pynle-side problem and is not a candidate.
@@ -48,6 +50,15 @@ at `/Users/dennislwm/fx-git-pull/20playradar.wiki` -- the operator's curated
 technology/technique radar. A blip is a SOLUTION: reframe it into the
 problem it would solve for pynle specifically, in the operator's own words,
 and let GATE A judge whether the problem is real. Do not pre-filter.
+
+Research from both roles. For every candidate ask two questions: what would
+the player (Claude) do or survive differently, and what could the analyst
+(the human, studying NetHack play data) see or query that they can't now. A
+candidate that serves neither is speculative (rung 1): drop it. Before
+proposing an analyst-facing mechanism, check
+`/Users/dennislwm/fx-git-pull/13pynle` for existing recording/dataset
+tooling first (`DATASET.md`, `nle/scripts/ttyrec.py`; confirmed present, not
+what they do).
 
 Before proposing, check
 `/Users/dennislwm/fx-git-pull/13pynle.wiki/decisions/` for any `Rejected`
@@ -60,7 +71,12 @@ Before a candidate is allowed to exist: state which external solution space
 applies to pynle's own stack (a package/registry ecosystem such as PyPI/
 Gymnasium wrappers, official platform docs such as Gymnasium's or NLE's
 upstream NetHack-LE docs, or a precedent/sibling project's already-
-adjudicated decisions such as `claude-code-nethack`'s own ADR.md), and why.
+adjudicated decisions such as `claude-code-nethack`'s own `SKILL.md` lessons, or an existing skill/agent
+`.md` in a sibling repo such as `02claude-code/.claude/skills/`,
+`02claude-code/.claude/agents/`, or `claude-code-nethack/.claude/skills/`), and
+why. A candidate's mechanism may be a non-code artifact: a skill or agent
+`.md` in `13pynle/.claude/`, or a `CLAUDE.md` section. Check the sibling
+directories first; propose a new file only if none already does the job.
 Then name >= 2 real alternatives from that space, each with what it
 specifically solves. One bounded retry (broaden the search once) if the
 first pass falls short of two. Still short after the retry -> the gap is
@@ -89,7 +105,7 @@ and hand back the corrected version.
 An EVIDENCE block (URL or file:line citation per driver, verbatim -- this
 carries into the ADR's Decision Drivers unmodified) plus:
 
-- The decision candidate: problem statement (framed "User wants X"),
+- The decision candidate: problem statement (framed "User wants X", naming the player, the analyst, or both),
   >= 2 considered options with what each specifically solves, and which
   external solution space justified them.
 - Any defect(s) found along the way, each with CONFIRMED/DISCARD/REFRAME
