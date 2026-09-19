@@ -1,8 +1,8 @@
 ---
-status: Approved
+status: Accepted
 date: 2026-09-19
 deciders: loop-governing agent
-notes: "loop: take -- operator directed a revision on 2026-09-19 after the first GATE A Reject: ttyrec merged into Option 1, knowledge.jsonl dropped (no demand evidence), the verifier's evidence findings fixed. GATE A round 2 returned Revise; revised once (identity decided after reset, max+1 exclusive create, violation kind dropped, Option 2 given the reference shape, seeds dropped, cites corrected); GATE A re-grade Pass; GATE B accept 2026-09-19: Option 2 chosen by the operator, filed as REQ-004. Findings of all rounds kept below."
+notes: "loop: take -- operator directed a revision on 2026-09-19 after the first GATE A Reject: ttyrec merged into Option 1, knowledge.jsonl dropped (no demand evidence), the verifier's evidence findings fixed. GATE A round 2 returned Revise; revised once (identity decided after reset, max+1 exclusive create, violation kind dropped, Option 2 given the reference shape, seeds dropped, cites corrected); GATE A re-grade Pass; GATE B accept 2026-09-19: Option 2 chosen by the operator, filed as REQ-004; implemented and GATE C passed 2026-09-19, Accepted -- see loop-work@c28289cd5. Findings of all rounds kept below."
 ---
 
 # User (the analyst, and the player through notes) wants each claude-play game recorded in one jsonl file per game that survives save/resume and can be mined with jq
@@ -224,6 +224,33 @@ flushed.
 3. ttyrec sidecar default: off. The sidecar belongs to Option 1 and stays off
    unless the writer later moves there.
 4. Protocol violations: "not enough", so Option 2 (caller-side).
+
+## Gate C Findings
+
+### 2026-09-19 -- Pass (Accepted)
+
+First round, on commit `loop-work@c28289cd5` (REQ-004). `make test` passed (262
+passed, 7 skipped), `make check-pins` passed, and the `check scaffold`
+checklist including the 5-point README structure passed. Idempotency is proven
+on a real save/resume: one `game` line, one `session` line per start with
+`resumed` False then True, a plain stop opens a new file, and a deleted middle
+number is never reused. Source checks: `reset_game` matches this record's
+mechanism moved to the caller; `STATE_DIR` resolves to the repo's
+`game_state/`; every blstats constant exists; the stop reasons and the
+`violation` note match the line-46 driver; `has_save()` and `pid()` are
+client-side only, with no change to `_run()` or the protocol. `pid()` goes
+beyond REQ-004's scope text because this record's `session` schema needs it.
+
+Non-blocking, unfiled: (1) no test proves the exclusive-create failure path
+(`FileExistsError`), though the source is correct; (2) `claude_play.py` differs
+from the line-46 driver beyond the helper calls: three verbs, keys validated
+against `nethack.ACTIONS` before any step, a trailing `^` or `&` gives
+`SystemExit`, and no new stop behaviour; (3) `make play` with empty `ARGS`
+prints the screen instead of usage, README step 3 chains a few actions, and
+the `Requires:` line carries a trailing rationale.
+
+Coverage: complete. Duplication: none found. Simplicity: N/A. Rubric coverage:
+complete.
 
 ## Gate A Findings
 
