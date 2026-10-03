@@ -80,14 +80,12 @@ DROPPED, not assumed): `hp` and `hpmax` from `blstats` (`claude_play.py:82`,
 `game_log.py:35`), count of adjacent hostiles from `_monsters()`
 (`claude_play.py:94-106`), whether `inv_strs` and `inv_oclasses` hold any
 usable item (`nle_daemon.py:27-29`; this gates the `item` class so it is not
-advised with nothing to use), and the last prayer turn, from the `msg` field
-of the jsonl `logs` lines ("You begin praying", 006:2412 and :2550). History
-across calls therefore comes from a scan of the game's own jsonl (ADR-02), not
-a new persistent field. Whether a prayer mask is wanted at all is left to GATE B,
-since a wrong mask removes the last-resort action (006:2554 states the cooldown
-only as the player's own estimate, "cooldown is ~1000"). Limit: the distribution
-is a lookup over these few scalars, so the 006 pit case gets the same advice as
-any one-adjacent-hostile case.
+advised with nothing to use). There is no prayer mask: `pray` stays in the menu,
+because the cooldown is only the player's own estimate (006:2554, "cooldown is
+~1000") and a wrong mask removes the last-resort action. The advice therefore
+needs no history across calls. Limit: the model sees the full state (REQ-022),
+but the pit is still unreadable, so the 006 pit case gets the same advice as any
+one-adjacent-hostile case.
 
 Trigger ("dangerous moment"): derived at runtime, `hp/hpmax` under 0.5 or at
 least one adjacent hostile; the exact thresholds are an implementation choice
@@ -157,19 +155,11 @@ Option 1's menu and trigger, so it is a refinement, not an independent start.
 Approved at GATE B (operator, 2026-10-03): Option 2 (TypeSafe Jev), chosen over
 the loop's proposed Option 1. The operator asked for a model-based advisor and
 this takes it directly. GATE A graded the record with Option 1 as the proposed
-mechanism; Option 2's wiring was not graded in detail, so these are open design
-points for the REQ and its GATE C, not settled here:
-
-- the state sent to the API (whether `screen_descriptions` is included);
-- the API key source (an environment variable is a proposal) and a timeout;
-- the failure path when the call fails or the key is missing: skip the line, or
-  fall back to a local scorer (Option 1 as fallback is a proposal);
-- the HTTP client (stdlib `urllib` versus a vendor client, unconfirmed), and the
-  API request shape beyond the confirmed field names;
-- tests must not call the network; the call is stubbed;
-- the loop's `WebFetch` allow-list lacks `docs.typesafe.ai`, and any real call
-  from the loop is an external network call that Boundaries says escalates, so
-  the loop does not make real API calls; a human supplies the key and runs one.
+mechanism; Option 2's wiring was not graded in detail. The wiring design points
+(state sent, key source and timeout, HTTP client, failure path, `--reset`,
+`game_view.html`, note placement) were settled by the operator and are recorded
+in REQ-022's Notes, not here. The loop makes no real API call (Boundaries); tests
+stub the network and a human supplies the key and runs one real call.
 
 The advice and its 5-turn outcome are written as one note per call, as in
 Judging afterwards, so Option 3 can later learn from the notes.
