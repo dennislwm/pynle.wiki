@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Accepted
 date: 2026-10-03
 deciders: loop-governing agent
 notes: "loop: research brief from loop-inbox 2026-10-03 (operator: a model-based advisor that tells the player what to do next as a probability-weighted choice; advises, never refuses; supersedes ADR-06; do not drop on YAGNI grounds; mechanism open). Drafted from loop-discover's report; claims not marked verified below are design proposals."
