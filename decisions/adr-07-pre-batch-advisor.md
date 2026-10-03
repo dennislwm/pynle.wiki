@@ -118,7 +118,8 @@ trigger for Option 2 is therefore the analyst reading this record after
 implementation, at which point a new ADR would be proposed; it is not a computed
 threshold. A refused or stopped call N+1 yields no `logs` lines, so its advice
 is unjudged. The jsonl `action` field is an index into `nethack.ACTIONS`, so the
-REQ reverse-maps it (`ACTION_INDEX` is the existing inverse) and states where
+REQ reverse-maps it (`nethack.ACTIONS[index]` gives the key code; `ACTION_INDEX`
+at `claude_play.py:53` maps the other way, code to index) and states where
 the note is written, since `print_screen` is print-only today and `--reset` also
 calls it.
 
