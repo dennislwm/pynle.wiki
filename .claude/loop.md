@@ -293,6 +293,77 @@ decision test livelocks the queue.
 
 ---
 
+## Advice (optional, never a gate)
+
+Three points, each BEFORE you decide. Each is one Write of the state text to
+`/Users/dennislwm/fx-git-pull/13pynle.wiki/.claude/jev-state.txt` (gitignored,
+overwritten each time), then one Bash call, no pipe:
+`~/.claude/skills/jev/jev.sh choice /Users/dennislwm/fx-git-pull/13pynle.wiki/.claude/loop.md#<rubric> /Users/dennislwm/fx-git-pull/13pynle.wiki/.claude/jev-state.txt`.
+
+- Step 7 (`#step7`), after the decision test: state is the REQ row and its
+  trace, verbatim. If the top class is `decision` at p >= 0.5 (placeholder,
+  not data-backed) and you named no second approach, name one (step 7's stop
+  rule then applies) or say why none exists, before repairing.
+- Step 1 (`#discover`), after `loop-discover` returns a defect verdict (not a
+  decision candidate): state is the defect and its EVIDENCE block, verbatim.
+  Advice that disagrees with the verdict is noted, not obeyed.
+- Wiki drift (`#drift`), after any edit this tick to `Requirements.md`,
+  `Conventions.md` or `Deferred.md` (never `decisions/`), for each changed
+  span `CLAUDE.md`'s drift bullet names, the first 5 per tick (placeholder
+  cap): state is the file, row, surrounding text and the span. A second
+  opinion only: the placement rule in `CLAUDE.md` decides.
+
+`unavailable (...)` output, any non-zero exit, or output you cannot read as a
+class and probabilities means no advice: proceed exactly as if the call was
+never made. Never retry, wait on or work around it; make at most one call per
+decision point per tick. Record the advice (top class, p) or `unavailable` and
+its reason, with your decision, in the tick's `loop-state.json` event, so
+thresholds come from data. The rule decides, not Jev; advice never lowers an
+escalation under Boundaries.
+
+### Rubrics
+
+Read by `jev.sh` as `loop.md#<name>`. Human-edited governing text: you never
+edit them.
+
+```json rubric:step7
+{
+  "instructions": "An open requirement is about to be fixed by a loop agent. From the requirement text and trace in state, decide what kind of item it is.",
+  "options": {
+    "defect": "exactly one plausible repair follows from the trace; no second approach can be named",
+    "decision": "a second plausible approach can be named, so choosing between them is a decision, not a repair",
+    "blocked": "the trace is too thin to repair or to frame options",
+    "other": "none of these"
+  }
+}
+```
+
+```json rubric:discover
+{
+  "instructions": "A discovery subagent reported a defect. From the defect and its evidence in state, decide what to do with it.",
+  "options": {
+    "confirmed": "the evidence verifies the defect exactly as stated",
+    "discarded": "the evidence does not show a defect, or the claim is unverified",
+    "reframed": "a defect exists but is framed wrongly; the evidence supports a different framing",
+    "other": "none of these"
+  }
+}
+```
+
+```json rubric:drift
+{
+  "instructions": "A wiki note records a decision or outcome and should stay accurate when the code repository changes without anyone editing the wiki. From the file, row and quoted span in state, decide what to do with the span.",
+  "options": {
+    "keep": "leave as written: a commit sha, a requirement or decision id, a dated measurement, an operator decision, a rationale, the name of a top-level doc or an untracked data directory",
+    "pointer": "replace with a commit sha or a requirement or decision id; it names a file, function, test, line number or current value of the code repo",
+    "delete": "remove; it is an undated count, a branch or landing state, or a detail the code or git already states",
+    "other": "none of these"
+  }
+}
+```
+
+---
+
 ## State
 
 `.claude/loop-state.json`, GITIGNORED, progress events only. Anything that
@@ -338,6 +409,11 @@ actions via `land loop`. Also escalate: production writes (none exist in
 this project, but any external service credential use qualifies), secret
 reads, and external network calls beyond the allow-listed `WebFetch`
 domains.
+
+One exception: the advisory call in Advice (`~/.claude/skills/jev/jev.sh` to
+api.typesafe.ai, key from env `TYPESAFE_API_KEY`, never read or printed), made
+only at the points named there, with state built from text of this wiki and
+the repo.
 
 A non-code candidate (skill/agent `.md`) lands only in
 `/Users/dennislwm/fx-git-pull/13pynle` on `loop-work`, via an Approved REQ.
