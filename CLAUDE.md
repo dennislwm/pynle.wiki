@@ -115,7 +115,7 @@ When `/wiki` is invoked without a recognized command, respond with:
 
 > This is the **pynle** wiki -- requirements, decisions, and test triage for a personal fork of NetHack-LE/nle, scope to be determined by the loop-governing agent.
 >
-> Commands: `triage` | `add req` | `add test` | `create scaffold` | `check scaffold` | `check loop` | `create loop` | `land loop` | `sync wiki`
+> Commands: `triage` | `add req` | `add test` | `create scaffold` | `check scaffold` | `check loop` | `create loop` | `land loop` | `sync wiki` | `rate test`
 
 Then stop. Do not run triage automatically.
 
@@ -278,6 +278,32 @@ Deliberately absent: a ponytail review pass (GATE C already applies the
 ponytail rubric to every diff the loop produces) and a commit step (the loop
 commits its own work; anything uncommitted at `land loop` time is the
 loop-may-be-running signal firing, not work for `land loop` to finish).
+
+### `rate test`
+
+Scores the fork's tests in `../13pynle` and shows the weakest for review.
+Human-triggered -- the loop never calls it, since `Boundaries` in loop.md
+forbids real API calls. Optional parameter: `states`.
+
+1. `make -C ../13pynle rate-test ARGS=states` -- free, no Jev call. Report the
+   test count and whether `../13pynle` has uncommitted test changes: the scope
+   reads `HEAD`, so uncommitted tests are not rated. If the parameter is
+   `states`, stop here.
+2. Stop if `TYPESAFE_API_KEY` is unset. Ask once before the paid run, quoting
+   the upper bound of `2N + 2` Jev calls for N tests. A test the cache already
+   holds makes no call.
+3. `make -C ../13pynle rate-test`. Show the table from
+   `game_state/rate_tests/review.md` unchanged, with the cut-offs line.
+4. Stop. The table has no verdicts and a blank decision column. Do not
+   recommend a delete or a keep. On request, write 5 whys for the rows the
+   user names: agent analysis, labelled non-deterministic.
+5. The user decides. How to record a keep, or apply a delete, is in the code
+   repo README, not in this command.
+
+Jev is treated as deterministic (operator decision). The 5 whys and the user's
+decisions are the only non-deterministic steps.
+
+Output: the review table and the cut-offs line. No wiki file edits.
 
 ### `sync wiki`
 

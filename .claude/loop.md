@@ -415,6 +415,8 @@ api.typesafe.ai, key from env `TYPESAFE_API_KEY`, never read or printed), made
 only at the points named there, with state built from text of this wiki and
 the repo.
 
+Never run `make rate-test` or `/wiki rate test`: they make real Jev calls.
+
 A non-code candidate (skill/agent `.md`) lands only in
 `/Users/dennislwm/fx-git-pull/13pynle` on `loop-work`, via an Approved REQ.
 Never create or edit `loop.md`, `agents/*.md`, `settings.json` or
