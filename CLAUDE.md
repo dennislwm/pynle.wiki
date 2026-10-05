@@ -281,8 +281,8 @@ loop-may-be-running signal firing, not work for `land loop` to finish).
 
 ### `rate test`
 
-Scores the fork's tests in `../13pynle` and shows the weakest for review.
-Human-triggered -- the loop never calls it, since `Boundaries` in loop.md
+Scores the fork's tests in `../13pynle`, shows the weakest for review and asks
+Jev whether deleting each is better. Human-triggered -- the loop never calls it, since `Boundaries` in loop.md
 forbids real API calls. Optional parameter: `states`.
 
 1. `make -C ../13pynle rate-test ARGS=states` -- free, no Jev call. Report the
@@ -290,20 +290,30 @@ forbids real API calls. Optional parameter: `states`.
    reads `HEAD`, so uncommitted tests are not rated. If the parameter is
    `states`, stop here.
 2. Stop if `TYPESAFE_API_KEY` is unset. Ask once before the paid run, quoting
-   the upper bound of `2N + 2` Jev calls for N tests. A test the cache already
-   holds makes no call.
-3. `make -C ../13pynle rate-test`. Show the table from
-   `game_state/rate_tests/review.md` unchanged, with the cut-offs line.
-4. Stop. The table has no verdicts and a blank decision column. Do not
-   recommend a delete or a keep. On request, write 5 whys for the rows the
-   user names: agent analysis, labelled non-deterministic.
-5. The user decides. How to record a keep, or apply a delete, is in the code
-   repo README, not in this command.
+   the upper bound of `2N + 2` scoring calls for N tests, plus one noul call
+   per table row (the weakest quadrant, 5 more, and 3 controls). A call the
+   cache holds is free.
+3. `make -C ../13pynle rate-test`. Read `game_state/rate_tests/review.md`: its
+   rows are the tests to judge.
+4. Without asking, for every row with `-` in the noul column, controls included
+   and in the same format, write 5 whys against deleting the test and 5 whys
+   for deleting it into `game_state/rate_tests/arguments.json` as
+   `{"<test>": {"against": [5 whys], "for": [5 whys]}}`. Each why points at a
+   line of the test body (`git show HEAD:<file>`) and cites no wiki, REQ,
+   commit, score or other test. Agent analysis, labelled non-deterministic. No
+   recommendation.
+5. Run `make -C ../13pynle rate-test` again. Scoring is cached, so only the
+   noul calls are new. Show the table unchanged with the cut-offs line, then
+   the arguments for each row. A `stale` cell means the test changed since its
+   argument: rewrite that argument and run again.
+6. Stop. The user decides. How to record a keep, or apply a delete, is in the
+   code repo README, not in this command.
 
-Jev is treated as deterministic (operator decision). The 5 whys and the user's
-decisions are the only non-deterministic steps.
+Jev is treated as deterministic (operator decision). The arguments and the
+user's decisions are the only non-deterministic steps.
 
-Output: the review table and the cut-offs line. No wiki file edits.
+Output: the review table with the noul column, the cut-offs line and the
+arguments for each row. No wiki file edits.
 
 ### `sync wiki`
 
