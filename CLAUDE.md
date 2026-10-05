@@ -282,8 +282,9 @@ loop-may-be-running signal firing, not work for `land loop` to finish).
 ### `rate test`
 
 Scores the fork's tests in `../13pynle`, shows the weakest for review and asks
-Jev whether deleting each is better. Human-triggered -- the loop never calls it, since `Boundaries` in loop.md
-forbids real API calls. Optional parameter: `states`.
+Jev whether deleting each is better. Human-triggered -- the loop never calls
+it, since `Boundaries` in loop.md forbids real API calls. Optional parameter:
+`states`.
 
 1. `make -C ../13pynle rate-test ARGS=states` -- free, no Jev call. Report the
    test count and whether `../13pynle` has uncommitted test changes: the scope
@@ -295,25 +296,26 @@ forbids real API calls. Optional parameter: `states`.
    cache holds is free.
 3. `make -C ../13pynle rate-test`. Read `game_state/rate_tests/review.md`: its
    rows are the tests to judge.
-4. Without asking, for every row with `-` in the noul column, controls included
-   and in the same format, write 5 whys against deleting the test and 5 whys
-   for deleting it into `game_state/rate_tests/arguments.json` as
-   `{"<test>": {"against": [5 whys], "for": [5 whys]}}`. Each why points at a
-   line of the test body (`git show HEAD:<file>`) and cites no wiki, REQ,
-   commit, score or other test. Agent analysis, labelled non-deterministic. No
+4. Without asking, for every row with `-` or `stale` in the noul column,
+   controls included and in the same format, write 5 whys against deleting the
+   test and 5 whys for deleting it into `game_state/rate_tests/arguments.json`
+   as `{"<test>": {"against": [5 whys], "for": [5 whys]}}`. A stale entry is
+   replaced whole, so its old `norm` stamp goes. Each why points at a line of
+   the test body (`git show HEAD:<file>`) and cites no wiki, REQ, commit,
+   score or other test. Agent analysis, labelled non-deterministic. No
    recommendation.
 5. Run `make -C ../13pynle rate-test` again. Scoring is cached, so only the
-   noul calls are new. Show the table unchanged with the cut-offs line, then
-   the arguments for each row. A `stale` cell means the test changed since its
-   argument: rewrite that argument and run again.
+   noul calls are new. Show the table unchanged with the cut-offs line. Show
+   the arguments, both sides in full, only for rows whose noul cell says
+   `yes`, controls included. If no row says `yes`, say so and show none.
 6. Stop. The user decides. How to record a keep, or apply a delete, is in the
    code repo README, not in this command.
 
 Jev is treated as deterministic (operator decision). The arguments and the
 user's decisions are the only non-deterministic steps.
 
-Output: the review table with the noul column, the cut-offs line and the
-arguments for each row. No wiki file edits.
+Output: the review table with the noul column, the cut-offs line and, only for
+rows whose noul cell says `yes`, their arguments. No wiki file edits.
 
 ### `sync wiki`
 
